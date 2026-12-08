@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Block Rush</title>
+<meta name="claude:search" content="Block Rush is an arcade dodge-and-shoot game with a main menu, three modes (Classic, Rush, Lives) and five skins unlocked by player level. You shoot falling blocks that have different health using a fire button, you take two hits before going down, and round pickups upgrade your blaster, including a totem that saves you once. It has synthesized sound effects with a mute toggle. Move with the keyboard or an on-screen joystick under a cartoon sky with clouds; it has a night sky in dark mode.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#fff4d6; --text:#1d1d2b; --line:#1d1d2b; --accent:#ff7a2f; --muted:#6b6454; --stage:rgba(255,255,255,.25); --bar:#e6d8ae;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#33375f; --text:#f5f0e0; --line:#0a0c1f; --accent:#ff8f4a; --muted:#b4b6d4; --stage:rgba(10,12,30,.35); --bar:#1f2243; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#33375f; --text:#f5f0e0; --line:#0a0c1f; --accent:#ff8f4a; --muted:#b4b6d4; --stage:rgba(10,12,30,.35); --bar:#1f2243; color-scheme:dark;
+}
+[hidden]{display:none !important}
+html,body{height:100%;margin:0}
+body{background:#8fd0ff;color:var(--text);font-family:"Lilita One","Arial Black",Impact,sans-serif;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+#menu,#game{position:relative;z-index:1}
+.panel{background:var(--paper);border:3px solid var(--line);border-radius:6px;box-shadow:6px 6px 0 var(--line);padding:18px;width:min(92vw,380px);max-height:92vh;overflow-y:auto;touch-action:pan-y;text-align:center}
+.title{margin:0 0 12px;font-size:46px;line-height:1;font-weight:400;text-transform:uppercase;letter-spacing:.04em;color:#ffd23f;-webkit-text-stroke:7px var(--line);paint-order:stroke fill;text-shadow:0 5px 0 var(--line)}
+.lvl{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.lvl b{font-weight:400;white-space:nowrap}
+.xp{flex:1;height:14px;background:var(--bar);border:3px solid var(--line);border-radius:3px;overflow:hidden}
+.xp i{display:block;height:100%;width:0;background:var(--accent)}
+.lvl span{font-size:12px;color:var(--muted);white-space:nowrap}
+.lab{display:block;margin:14px 0 6px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;text-align:left}
+.seg{display:flex;border:3px solid var(--line);border-radius:6px;overflow:hidden;box-shadow:3px 3px 0 var(--line)}
+.seg button{flex:1;background:var(--paper);color:var(--text);border:0;border-right:3px solid var(--line);padding:9px 0;font:inherit;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg .on{background:var(--accent);color:#1d1d2b}
+.skins{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.skin{background:var(--paper);color:var(--text);border:3px solid var(--line);border-radius:6px;padding:6px 0;font:inherit;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+.skin i{width:26px;height:26px;border:3px solid var(--line);display:block}
+.skin em{font-style:normal;font-size:11px;color:var(--muted)}
+.skin.on{background:var(--accent);color:#1d1d2b}
+.skin.on em{color:#1d1d2b}
+.skin.locked{opacity:.55}
+.note{margin:8px 0 0;font-size:13px;line-height:1.35;color:var(--muted);font-family:-apple-system,"Segoe UI",Roboto,sans-serif}
+.play{width:100%;margin-top:16px;padding:12px;background:var(--accent);color:#1d1d2b;border:3px solid var(--line);border-radius:6px;box-shadow:0 5px 0 var(--line);font:inherit;font-size:24px;letter-spacing:.1em;cursor:pointer}
+.play:active{transform:translateY(5px);box-shadow:none}
+.back{background:var(--paper);color:var(--text);border:3px solid var(--line);border-radius:6px;box-shadow:0 3px 0 var(--line);padding:4px 12px;font:inherit;cursor:pointer}
+.back:active{transform:translateY(3px);box-shadow:none}
+#mute{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:10px;z-index:2}
+#game{display:flex;flex-direction:column;align-items:center;gap:8px}
+.bar{width:100%}
+canvas#c{background:var(--stage);border:3px solid var(--line);border-radius:6px;box-shadow:5px 5px 0 var(--line);max-width:92vw;max-height:56vh;aspect-ratio:9/14}
+#pad{display:none;align-items:center;gap:12px}
+#joy{position:relative;width:190px;height:64px;border-radius:6px;background:var(--paper);border:3px solid var(--line);box-shadow:3px 3px 0 var(--line);touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;background:var(--accent);border:3px solid var(--line);border-radius:6px}
+#fire{width:90px;height:64px;background:var(--accent);color:#1d1d2b;border:3px solid var(--line);border-radius:6px;box-shadow:0 5px 0 var(--line);font:inherit;font-size:20px;letter-spacing:.08em;touch-action:none}
+#fire:active{transform:translateY(5px);box-shadow:none}
+@media (pointer:coarse){ #pad{display:flex} #hint{display:none} }
+#hint{margin:0;font-size:13px;color:var(--text);text-shadow:0 1px 0 rgba(255,255,255,.5)}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<button class="back" id="mute"></button>
+
+<main id="menu" class="panel">
+  <h1 class="title">Block Rush</h1>
+  <div class="lvl"><b id="lvl"></b><div class="xp"><i id="xpfill"></i></div><span id="xptext"></span></div>
+  <label class="lab">Mode</label>
+  <div class="seg" id="modes"></div>
+  <p class="note" id="modeBlurb"></p>
+  <label class="lab">Skin</label>
+  <div class="skins" id="skins"></div>
+  <p class="note" id="skinNote">Earn XP from your score to level up and unlock skins.</p>
+  <button class="play" id="play">PLAY</button>
+  <p class="note" id="bests"></p>
+  <p class="note">Hold FIRE (or Space) to shoot. Break the numbered blocks and dodge what you cannot break. You can take 2 hits. Round pickups: R fire rate, P power, M more bullets, T totem (saves you once), $ bonus points.</p>
+</main>
+
+<section id="game" hidden>
+  <div class="bar"><button class="back" id="back">← Menu</button></div>
+  <canvas id="c" width="360" height="560"></canvas>
+  <div id="pad"><div id="joy"><div id="knob"></div></div><button id="fire">FIRE</button></div>
+  <p id="hint">← → or A / D to move · hold Space to shoot</p>
+</section>
+
+<script>
+const W = 360, H = 560;
+const FONT = '"Lilita One","Arial Black",Impact,sans-serif';
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+const MODES = {
+  classic: { label: "Classic", start: 1,   ramp: 20, spawn: 0.6,  lives: 2, blurb: "The original. Two hits, and it speeds up as you last." },
+  rush:    { label: "Rush",    start: 1.8, ramp: 10, spawn: 0.45, lives: 2, blurb: "Two hits. Fast from the first second, and it ramps up quickly." },
+  lives:   { label: "Lives",   start: 1,   ramp: 20, spawn: 0.6,  lives: 3, blurb: "Three hits before game over." }
+};
+const SKINS = {
+  classic: { label: "Classic", lv: 1, fill: "#2f6fed", glow: null,      radius: 2,  eyes: false },
+  sunset:  { label: "Sunset",  lv: 2, fill: "#ff8a3d", glow: null,      radius: 8,  eyes: false },
+  neon:    { label: "Neon",    lv: 4, fill: "#2bff88", glow: "#2bff88", radius: 4,  eyes: false },
+  ghost:   { label: "Ghost",   lv: 6, fill: "#c9d3ff", glow: null,      radius: 14, eyes: true },
+  royal:   { label: "Royal",   lv: 8, fill: "#ffd23f", glow: "#fff1a0", radius: 6,  eyes: false }
+};
+const BLOCK_COLORS = ["#e2483d", "#f28c28", "#e9c61f", "#8a56e0", "#3b3f63"];
+const PICKUPS = { r: { c: "#2e9bff", t: "R" }, p: { c: "#ff4f9a", t: "P" }, m: { c: "#2fc46b", t: "M" }, gold: { c: "#ffd23f", t: "$" }, t: { c: "#00c2a8", t: "T" } };
+const CAPS = { r: 5, p: 4, m: 3, t: 1 };
+
+const levelOf = (xp) => Math.floor(Math.sqrt(xp / 100)) + 1;
+const xpAt = (l) => 100 * (l - 1) * (l - 1);
+
+let store = { best: { classic: 0, rush: 0, lives: 0 }, mode: "classic", skin: "classic", xp: 0, muted: false };
+try {
+  const raw = localStorage.getItem("blockrush-v2");
+  if (raw) {
+    const p = JSON.parse(raw);
+    store = { ...store, ...p, best: { ...store.best, ...p.best } };
+  }
+} catch (e) { /* storage unavailable: use defaults */ }
+if (!MODES[store.mode]) store.mode = "classic";
+if (!SKINS[store.skin] || SKINS[store.skin].lv > levelOf(store.xp)) store.skin = "classic";
+
+function persist() {
+  try { localStorage.setItem("blockrush-v2", JSON.stringify(store)); } catch (e) { /* storage unavailable */ }
+}
+
+const player = { x: W / 2 - 20, y: H - 50, w: 40, h: 40 };
+let blocks = [], bullets = [], pickups = [], up = { r: 0, p: 0, m: 0, t: 0 };
+const CRUSH = 0.4;
+let screen = "menu", state = "ready", score = 0, elapsed = 0, spawnT = 0, fireT = 0, last = 0, lives = 1, invuln = 0, joyX = 0, result = null, crushT = 0, dyingT = 0, particles = [];
+const keys = {};
+
+// ---- Menu UI ----
+const $ = (id) => document.getElementById(id);
+const menuEl = $("menu"), gameEl = $("game"), modesEl = $("modes"), skinsEl = $("skins");
+
+function buildUI() {
+  modesEl.innerHTML = ""; skinsEl.innerHTML = "";
+  const L = levelOf(store.xp);
+  for (const id of Object.keys(MODES)) {
+    const b = document.createElement("button");
+    b.className = store.mode === id ? "on" : "";
+    b.textContent = MODES[id].label;
+    b.addEventListener("click", () => { store.mode = id; persist(); buildUI(); });
+    modesEl.appendChild(b);
+  }
+  for (const id of Object.keys(SKINS)) {
+    const s = SKINS[id], locked = s.lv > L;
+    const b = document.createElement("button");
+    b.className = "skin" + (store.skin === id ? " on" : "") + (locked ? " locked" : "");
+    b.innerHTML = '<i style="background:' + s.fill + '"></i><span>' + s.label + "</span><em>" + (locked ? "LV " + s.lv : "&nbsp;") + "</em>";
+    b.addEventListener("click", () => {
+      if (locked) { $("skinNote").textContent = s.label + " unlocks at level " + s.lv + "."; return; }
+      store.skin = id; persist(); $("skinNote").textContent = "Earn XP from your score to level up and unlock skins."; buildUI();
+    });
+    skinsEl.appendChild(b);
+  }
+  const cur = store.xp - xpAt(L), need = xpAt(L + 1) - xpAt(L);
+  $("lvl").textContent = "LEVEL " + L;
+  $("xpfill").style.width = (cur / need * 100) + "%";
+  $("xptext").textContent = cur + " / " + need + " XP";
+  $("modeBlurb").textContent = MODES[store.mode].blurb;
+  $("bests").textContent = "Best: " + Object.keys(MODES).map((id) => MODES[id].label + " " + store.best[id]).join(" · ");
+}
+buildUI();
+
+function show(name) {
+  screen = name;
+  menuEl.hidden = name !== "menu";
+  gameEl.hidden = name !== "game";
+}
+
+$("play").addEventListener("click", () => { show("game"); start(); });
+$("back").addEventListener("click", () => {
+  state = "ready"; keys.ArrowLeft = keys.ArrowRight = keys.a = keys.d = false;
+  releaseJoy(); fireHeld = false; particles = []; show("menu"); buildUI();
+});
+
+// ---- Sound (synthesized with Web Audio, no files) ----
+let actx = null;
+function unlockAudio() {
+  if (!actx) actx = new AudioContext();
+  if (actx.state === "suspended") actx.resume();
+}
+window.addEventListener("pointerdown", unlockAudio);
+window.addEventListener("keydown", unlockAudio);
+
+function tone(f0, f1, dur, type, vol, delay) {
+  const t = actx.currentTime + (delay || 0);
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(actx.destination);
+  o.start(t); o.stop(t + dur);
+}
+function noise(dur, vol) {
+  const n = Math.floor(actx.sampleRate * dur);
+  const buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const s = actx.createBufferSource(), g = actx.createGain();
+  s.buffer = buf;
+  g.gain.setValueAtTime(vol, actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+  s.connect(g).connect(actx.destination);
+  s.start();
+}
+const SFX = {
+  shoot:  () => tone(620, 180, 0.07, "square", 0.04),
+  hit:    () => tone(220, 120, 0.05, "triangle", 0.12),
+  smash:  () => { noise(0.18, 0.18); tone(150, 50, 0.18, "triangle", 0.2); },
+  pickup: () => { tone(660, 660, 0.08, "square", 0.07); tone(990, 990, 0.1, "square", 0.07, 0.08); },
+  coin:   () => { tone(988, 988, 0.06, "square", 0.06); tone(1319, 1319, 0.12, "square", 0.06, 0.06); },
+  totem:  () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.14, "triangle", 0.14, i * 0.09)),
+  hurt:   () => { noise(0.2, 0.25); tone(260, 70, 0.25, "sawtooth", 0.14); },
+  die:    () => { noise(0.35, 0.25); tone(330, 40, 0.8, "sawtooth", 0.16); },
+  level:  () => [392, 523, 659, 784].forEach((f, i) => tone(f, f, 0.16, "square", 0.07, i * 0.1)),
+  start:  () => { tone(440, 440, 0.07, "square", 0.06); tone(660, 660, 0.1, "square", 0.06, 0.07); }
+};
+function sfx(name) { if (actx && !store.muted) SFX[name](); }
+
+const muteBtn = $("mute");
+const syncMute = () => { muteBtn.textContent = store.muted ? "Sound: Off" : "Sound: On"; };
+muteBtn.addEventListener("click", () => { store.muted = !store.muted; persist(); syncMute(); muteBtn.blur(); });
+syncMute();
+
+// ---- Game ----
+function start() {
+  blocks = []; bullets = []; pickups = []; particles = []; crushT = 0; up = { r: 0, p: 0, m: 0, t: 0 };
+  score = 0; elapsed = 0; spawnT = 0; fireT = 0.2; invuln = 0; result = null;
+  lives = MODES[store.mode].lives;
+  player.x = W / 2 - player.w / 2;
+  state = "playing";
+  sfx("start");
+}
+
+function spawn(d) {
+  if (Math.random() < 0.09) {
+    pickups.push({ x: Math.random() * (W - 26), y: -26, w: 26, h: 26, type: "gold", v: 130 });
+    return;
+  }
+  const w = 30 + Math.random() * 50;
+  const hp = Math.min(14, Math.max(1, Math.round(w / 25 * (0.6 + Math.random() * 0.8) * (0.8 + d * 0.25))));
+  blocks.push({ x: Math.random() * (W - w), y: -w, w, h: w, hp, max: hp, v: (120 + Math.random() * 60) * d });
+}
+
+const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+function fire() {
+  sfx("shoot");
+  const n = 1 + up.m, dmg = 1 + up.p;
+  for (let i = 0; i < n; i++) {
+    bullets.push({ x: player.x + player.w / 2 + (i - (n - 1) / 2) * 10, y: player.y, dmg });
+  }
+}
+
+function update(dt) {
+  const m = MODES[store.mode];
+  elapsed += dt;
+  invuln = Math.max(0, invuln - dt);
+  const d = m.start + elapsed / m.ramp;
+  score += dt * 5 * d;
+
+  let dir = joyX;
+  if (keys.ArrowLeft || keys.a) dir -= 1;
+  if (keys.ArrowRight || keys.d) dir += 1;
+  dir = Math.max(-1, Math.min(1, dir));
+  player.x = Math.max(0, Math.min(W - player.w, player.x + dir * 480 * dt));
+
+  fireT -= dt;
+  if ((fireHeld || keys[" "]) && fireT <= 0) { fire(); fireT = Math.max(0.1, 0.45 * Math.pow(0.78, up.r)); }
+  spawnT -= dt;
+  if (spawnT <= 0) { spawn(d); spawnT = m.spawn / d; }
+
+  for (const b of blocks) b.y += b.v * dt;
+  for (const p of pickups) p.y += p.v * dt;
+  for (const s of bullets) s.y -= 520 * dt;
+  bullets = bullets.filter((s) => s.y > -20);
+
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    const s = bullets[i];
+    const b = blocks.find((b) => b.y + b.h > 0 && s.x > b.x && s.x < b.x + b.w && s.y < b.y + b.h && s.y + 12 > b.y);
+    if (!b) continue;
+    bullets.splice(i, 1);
+    b.hp -= s.dmg;
+    sfx(b.hp <= 0 ? "smash" : "hit");
+    if (b.hp <= 0) {
+      blocks.splice(blocks.indexOf(b), 1);
+      score += b.max * 5;
+      if (Math.random() < 0.22) {
+        pickups.push({ x: b.x + b.w / 2 - 13, y: b.y + b.h / 2 - 13, w: 26, h: 26, type: Math.random() < 0.2 ? "t" : ["r", "p", "m"][Math.floor(Math.random() * 3)], v: 110 });
+      }
+    }
+  }
+
+  for (let i = pickups.length - 1; i >= 0; i--) {
+    const p = pickups[i];
+    if (!hit(p, player)) continue;
+    pickups.splice(i, 1);
+    sfx(p.type === "gold" ? "coin" : "pickup");
+    if (p.type === "gold") score += 25;
+    else if (up[p.type] < CAPS[p.type]) up[p.type]++;
+    else score += 10;
+  }
+
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    if (!hit(blocks[i], player) || invuln > 0) continue;
+    blocks.splice(i, 1);
+    lives -= 1;
+    burst(player.x + player.w / 2, player.y + player.h / 2, "#ffffff");
+    if (lives <= 0 && up.t) {
+      up.t = 0; lives = 2; invuln = 2; crushT = CRUSH; sfx("totem");
+      burst(player.x + player.w / 2, player.y + player.h / 2, "#00c2a8");
+    } else if (lives <= 0) {
+      state = "dying"; dyingT = 0.8; sfx("die");
+      return;
+    } else {
+      invuln = 1.2; crushT = CRUSH; sfx("hurt");
+    }
+  }
+  blocks = blocks.filter((b) => b.y < H + 100);
+  pickups = pickups.filter((p) => p.y < H + 40);
+}
+
+function burst(x, y, color) {
+  for (let i = 0; i < 12; i++) {
+    particles.push({ x, y, vx: (Math.random() - 0.5) * 280, vy: -Math.random() * 240, life: 0.5 + Math.random() * 0.3, c: color });
+  }
+}
+
+function fx(dt) {
+  crushT = Math.max(0, crushT - dt);
+  for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 700 * dt; p.life -= dt; }
+  particles = particles.filter((p) => p.life > 0);
+}
+
+function gameOver() {
+  state = "over";
+  const s = Math.floor(score), before = levelOf(store.xp);
+  store.xp += s;
+  const after = levelOf(store.xp);
+  if (s > store.best[store.mode]) store.best[store.mode] = s;
+  result = {
+    s, before, after,
+    unlocked: Object.values(SKINS).filter((k) => k.lv > before && k.lv <= after).map((k) => k.label)
+  };
+  if (after > before) sfx("level");
+  persist();
+}
+
+// ---- Game drawing ----
+let col = {};
+function T(str, x, y, size, color, align) {
+  ctx.font = size + "px " + FONT; ctx.textAlign = align || "center";
+  ctx.fillStyle = color; ctx.fillText(str, x, y);
+}
+function O(str, x, y, size, align, fill) {
+  ctx.font = size + "px " + FONT; ctx.textAlign = align || "center";
+  ctx.lineJoin = "round"; ctx.lineWidth = size / 4; ctx.strokeStyle = col.line;
+  ctx.strokeText(str, x, y);
+  ctx.fillStyle = fill || "#fff"; ctx.fillText(str, x, y);
+}
+function box(x, y, w, h, fill, r) {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r || 0);
+  ctx.fillStyle = fill; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = col.line; ctx.stroke();
+}
+
+function squircle(cx, cy, rx, ry) {
+  ctx.beginPath();
+  for (let i = 0; i <= 48; i++) {
+    const a = i / 48 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    const x = cx + rx * Math.sign(c) * Math.sqrt(Math.abs(c));
+    const y = cy + ry * Math.sign(s) * Math.sqrt(Math.abs(s));
+    if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+  }
+  ctx.closePath();
+}
+
+function drawPlayer() {
+  const dying = state === "dying";
+  if (!dying && crushT <= 0 && invuln > 0 && Math.floor(invuln * 10) % 2 === 0) return;
+  const s = SKINS[store.skin];
+  let squash = 0;
+  if (dying) squash = Math.min(0.8, (0.8 - dyingT) * 6);
+  else if (crushT > 0) squash = Math.sin(crushT / CRUSH * Math.PI) * 0.6;
+  ctx.save();
+  ctx.translate(player.x + player.w / 2, player.y + player.h);
+  ctx.scale(1 + squash * 0.7, 1 - squash);
+  box(-5, -player.h - 12, 10, 16, s.fill, 2);
+  ctx.save();
+  if (s.glow) { ctx.shadowColor = s.glow; ctx.shadowBlur = 14; }
+  squircle(0, -player.h / 2, player.w / 2, player.h / 2);
+  ctx.fillStyle = s.fill; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = col.line; ctx.stroke();
+  ctx.restore();
+  if (s.eyes) {
+    ctx.fillStyle = col.line;
+    ctx.fillRect(-9, -26, 6, 8);
+    ctx.fillRect(3, -26, 6, 8);
+  }
+  ctx.restore();
+}
+
+function draw() {
+  col = { line: css("--line"), text: css("--text"), paper: css("--paper"), accent: css("--accent") };
+  const m = MODES[store.mode];
+  ctx.clearRect(0, 0, W, H);
+
+  for (const b of blocks) {
+    box(b.x, b.y, b.w, b.h, BLOCK_COLORS[Math.min(4, Math.floor((b.hp - 1) / 2))], 3);
+    O(String(b.hp), b.x + b.w / 2, b.y + b.h / 2 + Math.min(20, b.w * 0.5) / 3, Math.min(20, b.w * 0.5));
+  }
+  for (const p of pickups) {
+    const k = PICKUPS[p.type];
+    ctx.beginPath(); ctx.arc(p.x + 13, p.y + 13, 13, 0, Math.PI * 2);
+    ctx.fillStyle = k.c; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = col.line; ctx.stroke();
+    O(k.t, p.x + 13, p.y + 19, 16);
+  }
+  for (const s of bullets) {
+    ctx.fillStyle = "#fff"; ctx.fillRect(s.x - 2, s.y, 4, 12);
+    ctx.lineWidth = 2; ctx.strokeStyle = col.line; ctx.strokeRect(s.x - 2, s.y, 4, 12);
+  }
+  drawPlayer();
+  for (const p of particles) {
+    ctx.globalAlpha = Math.min(1, p.life * 2);
+    ctx.fillStyle = p.c; ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
+  }
+  ctx.globalAlpha = 1;
+
+  O(String(Math.floor(score)), W / 2, 42, 34);
+  O(m.label, 12, 24, 15, "left");
+  O("Best " + store.best[store.mode], W - 12, 24, 15, "right");
+  if (m.lives > 1) O("♥".repeat(Math.max(0, lives)), 12, 46, 18, "left", "#ff4f5e");
+  if (up.r + up.p + up.m > 0) O("R" + up.r + " P" + up.p + " M" + up.m, 12, 68, 14, "left");
+  if (up.t) O("TOTEM", W - 12, 46, 15, "right", "#00c2a8");
+
+  if (state === "ready") O("TAP OR PRESS SPACE", W / 2, H / 2, 22);
+  if (state === "over") {
+    box(40, 160, 280, 250, col.paper, 6);
+    T("GAME OVER", W / 2, 212, 36, "#e2483d");
+    T("Score " + result.s, W / 2, 252, 22, col.text);
+    T("+" + result.s + " XP", W / 2, 282, 18, col.text);
+    if (result.after > result.before) T("LEVEL UP! LV " + result.after, W / 2, 314, 20, col.accent);
+    if (result.unlocked.length) T("Unlocked: " + result.unlocked.join(", "), W / 2, 342, 16, col.text);
+    T("Tap or press Space to retry", W / 2, 388, 16, col.text);
+  }
+}
+
+// ---- Sky background: gradient, sun/moon, stars, clouds, hills ----
+const bg = $("bg"), bctx = bg.getContext("2d");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let vw = 0, vh = 0;
+
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  vw = window.innerWidth; vh = window.innerHeight;
+  bg.width = vw * dpr; bg.height = vh * dpr;
+  bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resize);
+resize();
+
+const isDark = () => {
+  const t = document.documentElement.dataset.theme;
+  return t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+};
+
+const CLOUDS = Array.from({ length: 12 }, (_, i) => {
+  const layer = i % 3;
+  return { x: Math.random() * vw, yf: 0.06 + Math.random() * 0.45, s: 0.6 + layer * 0.35 + Math.random() * 0.3, v: 5 + layer * 7, a: 0.5 + layer * 0.2 };
+}).sort((a, b) => a.a - b.a);
+const STARS = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random() * 0.6, r: Math.random() * 1.4 + 0.4, p: Math.random() * 6 }));
+
+function drawCloud(c, dark) {
+  const w = 120 * c.s, y = c.yf * vh;
+  bctx.fillStyle = dark ? "rgba(170,180,230," + (c.a * 0.4) + ")" : "rgba(255,255,255," + c.a + ")";
+  bctx.beginPath();
+  for (const [dx, dy, r] of [[-0.32, 0.06, 0.26], [-0.08, -0.1, 0.34], [0.2, -0.02, 0.3], [0.42, 0.08, 0.22]]) {
+    bctx.moveTo(c.x + dx * w + r * w, y + dy * w);
+    bctx.arc(c.x + dx * w, y + dy * w, r * w, 0, Math.PI * 2);
+  }
+  bctx.roundRect(c.x - 0.55 * w, y + 0.02 * w, 1.1 * w, 0.22 * w, 0.11 * w);
+  bctx.fill();
+}
+
+function hills(base, amp, freq, phase, color) {
+  bctx.beginPath();
+  bctx.moveTo(0, vh);
+  for (let x = 0; x <= vw; x += 8) bctx.lineTo(x, vh * base + Math.sin(x * freq + phase) * amp);
+  bctx.lineTo(vw, vh);
+  bctx.closePath();
+  bctx.fillStyle = color;
+  bctx.fill();
+}
+
+function drawBg(dt, t) {
+  const dark = isDark();
+  const sky = bctx.createLinearGradient(0, 0, 0, vh);
+  if (dark) { sky.addColorStop(0, "#0b1030"); sky.addColorStop(0.6, "#2a2f6b"); sky.addColorStop(1, "#5a4a8a"); }
+  else { sky.addColorStop(0, "#3d9bff"); sky.addColorStop(0.65, "#a9dcff"); sky.addColorStop(1, "#e6f6ff"); }
+  bctx.fillStyle = sky;
+  bctx.fillRect(0, 0, vw, vh);
+
+  const sx = vw * 0.8, sy = vh * 0.15;
+  const glow = bctx.createRadialGradient(sx, sy, 0, sx, sy, 130);
+  glow.addColorStop(0, dark ? "rgba(200,210,255,.35)" : "rgba(255,240,170,.85)");
+  glow.addColorStop(1, "rgba(255,255,255,0)");
+  bctx.fillStyle = glow;
+  bctx.fillRect(sx - 130, sy - 130, 260, 260);
+  bctx.fillStyle = dark ? "#f3f0dc" : "#fff3b0";
+  bctx.beginPath(); bctx.arc(sx, sy, dark ? 24 : 32, 0, Math.PI * 2); bctx.fill();
+
+  if (dark) {
+    for (const s of STARS) {
+      bctx.fillStyle = "rgba(255,255,255," + (0.5 + 0.5 * Math.sin(t / 700 + s.p)) + ")";
+      bctx.beginPath(); bctx.arc(s.x * vw, s.y * vh, s.r, 0, Math.PI * 2); bctx.fill();
+    }
+  }
+
+  for (const c of CLOUDS) {
+    if (!reduceMotion) c.x += c.v * dt;
+    if (c.x - 70 * c.s > vw) c.x = -140 * c.s;
+    drawCloud(c, dark);
+  }
+
+  hills(0.82, 22, 0.011, 0.5, dark ? "#1d2a4a" : "#8fd18b");
+  hills(0.9, 18, 0.017, 2.1, dark ? "#141c38" : "#5fb878");
+}
+
+// ---- Main loop ----
+function loop(t) {
+  const dt = Math.min(0.05, (t - last) / 1000 || 0);
+  last = t;
+  drawBg(dt, t);
+  if (screen === "game") {
+    if (state === "playing") update(dt);
+    if (state === "dying") { dyingT -= dt; if (dyingT <= 0) gameOver(); }
+    fx(dt);
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ---- Input ----
+const canStart = () => state === "ready" || state === "over";
+let fireHeld = false;
+window.addEventListener("keydown", (e) => {
+  if (screen !== "game") return;
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  keys[k] = true;
+  if (e.key === " " && canStart()) start();
+  if (e.key.startsWith("Arrow") || e.key === " ") e.preventDefault();
+});
+window.addEventListener("keyup", (e) => {
+  keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false;
+});
+canvas.addEventListener("pointerdown", () => { if (canStart()) start(); });
+
+const joy = $("joy"), knob = $("knob");
+function setJoy(e) {
+  const r = joy.getBoundingClientRect();
+  const half = (r.width - 52) / 2;
+  joyX = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / half));
+  knob.style.transform = "translateX(" + joyX * half + "px)";
+}
+function releaseJoy() { joyX = 0; knob.style.transform = "translateX(0)"; }
+joy.addEventListener("pointerdown", (e) => {
+  joy.setPointerCapture(e.pointerId);
+  if (canStart()) start();
+  setJoy(e);
+});
+joy.addEventListener("pointermove", (e) => { if (joy.hasPointerCapture(e.pointerId)) setJoy(e); });
+joy.addEventListener("pointerup", releaseJoy);
+joy.addEventListener("pointercancel", releaseJoy);
+
+const fireBtn = $("fire");
+fireBtn.addEventListener("pointerdown", (e) => {
+  fireBtn.setPointerCapture(e.pointerId);
+  fireHeld = true;
+  if (canStart()) start();
+});
+const stopFire = () => { fireHeld = false; };
+fireBtn.addEventListener("pointerup", stopFire);
+fireBtn.addEventListener("pointercancel", stopFire);
+</script>
+</body>
+</html>
